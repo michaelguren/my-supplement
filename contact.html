@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Contact MySupplement for questions, feedback, or suggestions about dietary supplements.">
+    <title>Contact Us - MySupplement</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header class="site-header">
+        <nav class="nav-container">
+            <div class="nav-brand">
+                <a href="index.html">MySupplement</a>
+            </div>
+            <button class="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link">Home</a></li>
+                <li><a href="search.html" class="nav-link">Search</a></li>
+                <li><a href="compare.html" class="nav-link">Compare</a></li>
+                <li><a href="supplements.html" class="nav-link">Supplements</a></li>
+                <li><a href="spotlight.html" class="nav-link">Spotlight</a></li>
+                <li><a href="resources.html" class="nav-link">R&D</a></li>
+                <li><a href="contact.html" class="nav-link active">Contact</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="page-content">
+        <section class="contact-section">
+            <div class="container">
+                <h1 class="page-title">Contact & Feedback</h1>
+                <p class="page-description">We'd love to hear from you! Share your questions, feedback, or suggestions.</p>
+                
+                <form class="contact-form" id="contact-form">
+                    <div class="form-group">
+                        <label for="name">Name *</label>
+                        <input type="text" 
+                               id="name" 
+                               name="name" 
+                               class="form-control" 
+                               required
+                               aria-required="true">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">Email *</label>
+                        <input type="email" 
+                               id="email" 
+                               name="email" 
+                               class="form-control" 
+                               required
+                               aria-required="true">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="subject">Subject</label>
+                        <select id="subject" name="subject" class="form-control">
+                            <option value="general">General Inquiry</option>
+                            <option value="supplement">Supplement Question</option>
+                            <option value="feedback">Feedback</option>
+                            <option value="bug">Report an Issue</option>
+                            <option value="suggestion">Suggestion</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="message">Message *</label>
+                        <textarea id="message" 
+                                  name="message" 
+                                  class="form-control" 
+                                  rows="5" 
+                                  required
+                                  aria-required="true"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="feedback">Additional Feedback</label>
+                        <textarea id="feedback" 
+                                  name="feedback" 
+                                  class="form-control" 
+                                  rows="3" 
+                                  placeholder="Share any additional thoughts about MySupplement..."></textarea>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-large">Send Message</button>
+                        <button type="reset" class="btn btn-secondary">Clear Form</button>
+                    </div>
+                    
+                    <div id="form-message" class="form-message"></div>
+                </form>
+                
+                <div class="contact-info">
+                    <h2>Other Ways to Reach Us</h2>
+                    <p>For urgent matters or additional support:</p>
+                    <ul>
+                        <li>Email: info@mysupplement.com</li>
+                        <li>Response time: 24-48 hours</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p class="footer-tagline">AI Engineered, Human Inspired!</p>
+        </div>
+    </footer>
+
+    <script src="js/common.js"></script>
+    <script>
+        // Simple form handling for contact form
+        document.getElementById('contact-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formMessage = document.getElementById('form-message');
+            const formData = new FormData(this);
+            
+            // In a real application, this would send to a server
+            // For now, we'll just show a success message
+            formMessage.className = 'form-message success';
+            formMessage.textContent = 'Thank you for your message! We\'ll get back to you within 24-48 hours.';
+            
+            // Clear form after showing message
+            setTimeout(() => {
+                this.reset();
+            }, 1000);
+            
+            // Scroll to message
+            formMessage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,591 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MySupplement - Track Your Wellness</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css?v=1" rel="stylesheet">
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f0f4f8; margin: 0; }
+        .nav-bar { background-color: #003087; padding: 1rem; display: flex; justify-content: space-between; align-items: center; position: fixed; top: 0; width: 100%; z-index: 10; }
+        .nav-bar a { color: white; text-decoration: none; font-size: 1.25rem; margin: 0 1rem; cursor: pointer; padding: 0.5rem; min-height: 44px; }
+        .nav-bar a:hover { color: #60a5fa; }
+        .footer-tagline { font-style: italic; text-align: center; margin: 2rem 0; color: #4b5563; display: block; }
+        .supplement-list-container { overflow-x: auto; max-height: none; }
+        .supplement-list { width: 100%; border-collapse: collapse; margin: 2rem 0; }
+        .supplement-list th, .supplement-list td { border: 1px solid #d1d5db; padding: 0.5rem; text-align: left; width: 12.5%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .supplement-list th { background-color: #002b6f; color: white; }
+        .supplement-list tr:nth-child(even) { background-color: #e5e7eb; }
+        .bubble { margin-right: 0.5rem; display: inline-block; }
+        .contact-form { max-width: 600px; margin: 2rem auto; padding: 1rem; background-color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        .spotlight-message { background-color: #dbeafe; padding: 1rem; margin: 1rem 0; border-radius: 8px; }
+        .container { padding-top: 80px; }
+        .hidden { display: none; }
+        .bg-blue-500 { background-color: #002b6f; }
+        .hover\:bg-blue-600:hover { background-color: #001f5b; }
+        @media (max-width: 768px) {
+            .nav-bar { flex-direction: column; align-items: flex-start; }
+            .nav-bar a { margin: 0.5rem 0; font-size: 1rem; min-height: 44px; }
+            .supplement-list th, .supplement-list td { font-size: 0.75rem; padding: 0.25rem; }
+            .contact-form { max-width: 100%; padding: 0.5rem; }
+            .spotlight-message { font-size: 0.875rem; }
+        }
+        @media (min-width: 1024px) {
+            .nav-bar a { font-size: 1.5rem; }
+            .supplement-list th, .supplement-list td { font-size: 1rem; padding: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="nav-bar">
+        <div>
+            <a href="#home" class="nav-link">Home</a>
+            <a href="#search" class="nav-link">Search</a>
+            <a href="#compare" class="nav-link">Compare</a>
+            <a href="#supplements" class="nav-link">Supplements</a>
+            <a href="#spotlight" class="nav-link">Spotlight</a>
+            <a href="#resources" class="nav-link">R&D</a>
+            <a href="#contact" class="nav-link">Contact</a>
+        </div>
+    </nav>
+
+    <section id="home" class="container mx-auto p-4">
+        <h1 class="text-3xl font-bold text-center mb-4">Welcome to MySupplement</h1>
+        <h2 class="text-2xl font-bold mb-2">Why MySupplement?</h2>
+        <ul class="list-disc pl-5 mb-4 mx-auto max-w-2xl">
+            <li>Evidence-based information on supplements.</li>
+            <li>Interactive tools to search and compare supplements.</li>
+            <li>Monthly insights on trending supplements and safety tips.</li>
+            <li>Trusted resources from NIH, FDA, and more.</li>
+        </ul>
+        <h2 class="text-2xl font-bold mb-2">Get Started</h2>
+        <p class="text-center font-bold mb-4">Your trusted guide to dietary supplements. Explore our comprehensive Supplements, search for supplements, compare benefits, and stay updated with the latest trends in our Spotlight.</p>
+        <p class="text-center">Navigate to the Supplements to explore all supplements, use Search to find specific ones, or check Spotlight for the latest trends.</p>
+        <footer class="footer-tagline">AI Engineered, Human Inspired!</footer>
+    </section>
+
+    <section id="search" class="container mx-auto p-4 hidden">
+        <h2 class="text-2xl font-bold mb-4">Search Supplements</h2>
+        <input type="text" id="search-input" placeholder="Enter supplement name..." class="w-full p-2 border rounded mb-4">
+        <button id="search-button" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 min-h-[44px]">Search</button>
+        <div id="search-results" class="mt-4"></div>
+        <footer class="footer-tagline">AI Engineered, Human Inspired!</footer>
+    </section>
+
+    <section id="compare" class="container mx-auto p-4 hidden">
+        <h2 class="text-2xl font-bold mb-4">Compare Supplements</h2>
+        <p class="mb-4">Select two supplements to compare their details.</p>
+        <input type="text" id="compare-input1" placeholder="Enter first supplement..." class="w-full p-2 border rounded mb-2">
+        <input type="text" id="compare-input2" placeholder="Enter second supplement..." class="w-full p-2 border rounded mb-4">
+        <button id="compare-button" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 min-h-[44px]">Compare</button>
+        <div id="compare-results" class="mt-4"></div>
+        <footer class="footer-tagline">AI Engineered, Human Inspired!</footer>
+    </section>
+
+    <section id="supplements" class="container mx-auto p-4 hidden">
+        <h2 class="text-2xl font-bold mb-4">Supplements</h2>
+        <div class="supplement-list-container">
+            <table class="supplement-list">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Supplement</th>
+                        <th>Uses</th>
+                        <th>Benefits</th>
+                        <th>Effectiveness</th>
+                        <th>Clinical</th>
+                        <th>Safety</th>
+                        <th>Tips</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Sleep</td><td>Melatonin</td><td>Insomnia/Jet Lag</td><td>Regulates sleep cycle</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Best for short-term use</td></tr>
+                    <tr><td>Sleep</td><td>Magnesium (Sleep)</td><td>Sleep/Muscle Relax</td><td>Improves sleep quality</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Glycinate form preferred</td></tr>
+                    <tr><td>Sleep</td><td>Valerian Root</td><td>Sleep onset</td><td>Helps fall asleep faster</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>May cause grogginess</td></tr>
+                    <tr><td>Sleep</td><td>L-Theanine (Sleep)</td><td>Relaxation/Sleep</td><td>Calms without sedation</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Often paired with caffeine</td></tr>
+                    <tr><td>Sleep</td><td>CBD</td><td>Sleep/Anxiety</td><td>Aids sleep in anxiety cases</td><td><span class="bubble">🔴</span>Low</td><td><span class="bubble">🔴</span>Low</td><td><span class="bubble">🟡</span>Medium</td><td>Long-term safety unclear</td></tr>
+                    <tr><td>Anxiety/Stress</td><td>Ashwagandha</td><td>Stress/Cortisol</td><td>Reduces stress response</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>May lower blood pressure</td></tr>
+                    <tr><td>Anxiety/Stress</td><td>Rhodiola Rosea</td><td>Burnout/Fatigue</td><td>Supports resilience</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>Best for short-term use</td></tr>
+                    <tr><td>Anxiety/Stress</td><td>L-Theanine (Anxiety)</td><td>Anxiety/Calmness</td><td>Promotes relaxation</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Safe and well-tolerated</td></tr>
+                    <tr><td>Anxiety/Stress</td><td>GABA</td><td>Calmness</td><td>Reduces anxious thoughts</td><td><span class="bubble">🔴</span>Low</td><td><span class="bubble">🔴</span>Low</td><td><span class="bubble">🟢</span>High</td><td>Oral absorption is poor</td></tr>
+                    <tr><td>Joint/Mobility</td><td>Glucosamine</td><td>Arthritis/Joint pain</td><td>Reduces pain over time</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Often with chondroitin</td></tr>
+                    <tr><td>Joint/Mobility</td><td>Turmeric/Curcumin</td><td>Inflammation/Pain</td><td>Anti-inflammatory</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Take with fat for absorption</td></tr>
+                    <tr><td>Joint/Mobility</td><td>Boswellia</td><td>Arthritis/Inflammation</td><td>Reduces joint swelling</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>May affect liver enzymes</td></tr>
+                    <tr><td>Energy/Fatigue</td><td>Caffeine</td><td>Alertness/Fatigue</td><td>Boosts energy short-term</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟡</span>Medium</td><td>Can disrupt sleep or raise BP</td></tr>
+                    <tr><td>Energy/Fatigue</td><td>CoQ10</td><td>Fatigue/Statin use</td><td>Supports mitochondrial function</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Often used with statins</td></tr>
+                    <tr><td>Energy/Fatigue</td><td>B12</td><td>Fatigue/Deficiency</td><td>Boosts energy if deficient</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Ineffective if B12 normal</td></tr>
+                    <tr><td>Focus/Memory</td><td>Bacopa Monnieri</td><td>Memory/Cognitive load</td><td>Improves memory retention</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>Takes 4–6 weeks for effect</td></tr>
+                    <tr><td>Focus/Memory</td><td>Citicoline</td><td>Cognitive support</td><td>Supports focus/brain function</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Studied in stroke patients</td></tr>
+                    <tr><td>Focus/Memory</td><td>Ginkgo Biloba</td><td>Memory/Circulation</td><td>Improves brain blood flow</td><td><span class="bubble">🔴</span>Low</td><td><span class="bubble">🔴</span>Low</td><td><span class="bubble">🟡</span>Medium</td><td>Interacts with blood thinners</td></tr>
+                    <tr><td>Gut Health</td><td>Probiotics</td><td>Digestion/IBS</td><td>Improves gut flora</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Choose strain-specific types</td></tr>
+                    <tr><td>Gut Health</td><td>Prebiotics</td><td>Gut flora support</td><td>Feeds beneficial bacteria</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>In fiber-rich foods</td></tr>
+                    <tr><td>Gut Health</td><td>Digestive Enzymes</td><td>Bloating/Indigestion</td><td>Breaks down food</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Useful if enzyme deficient</td></tr>
+                    <tr><td>Gut Health</td><td>L-Glutamine</td><td>Gut lining/IBS</td><td>Aids intestinal repair</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Common in gut protocols</td></tr>
+                    <tr><td>Immunity</td><td>Vitamin C</td><td>Colds/Immunity</td><td>Antioxidant/immune support</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Best from food sources</td></tr>
+                    <tr><td>Immunity</td><td>Zinc</td><td>Colds/Immunity</td><td>Supports immune cells</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>Excess can cause nausea</td></tr>
+                    <tr><td>Immunity</td><td>Elderberry</td><td>Cold/Flu symptoms</td><td>Reduces cold duration</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Best taken early</td></tr>
+                    <tr><td>Immunity</td><td>Vitamin D (Immunity)</td><td>Respiratory immunity</td><td>Modulates immune response</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Deficiency common in winter</td></tr>
+                    <tr><td>Brain Health</td><td>Omega-3 (DHA/EPA)</td><td>Cognition/Brain aging</td><td>Supports brain cell health</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Best from fish oil/algae</td></tr>
+                    <tr><td>Brain Health</td><td>Phosphatidylserine</td><td>Memory/Focus</td><td>Improves cognitive function</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Well tolerated, aging support</td></tr>
+                    <tr><td>Brain Health</td><td>Lion’s Mane</td><td>Neurogenesis/Focus</td><td>Promotes nerve growth</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Popular in nootropic stacks</td></tr>
+                    <tr><td>Heart Health</td><td>Omega-3 (Heart)</td><td>Cholesterol/Triglycerides</td><td>Reduces inflammation/fats</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Look for EPA + DHA combo</td></tr>
+                    <tr><td>Heart Health</td><td>Magnesium (Heart)</td><td>Blood pressure</td><td>Supports vascular function</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Citrate/glycinate best</td></tr>
+                    <tr><td>Heart Health</td><td>Garlic Extract</td><td>Cholesterol/BP</td><td>Lowers BP slightly</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>Odorless options available</td></tr>
+                    <tr><td>Weight & Metabolism</td><td>Green Tea Extract</td><td>Fat oxidation</td><td>Aids weight loss slightly</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>EGCG is active component</td></tr>
+                    <tr><td>Weight & Metabolism</td><td>Berberine</td><td>Blood sugar/Fat metabolism</td><td>Improves insulin sensitivity</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟡</span>Medium</td><td>Can interact with meds</td></tr>
+                    <tr><td>Weight & Metabolism</td><td>Fiber (Psyllium)</td><td>Satiety/Glucose control</td><td>Supports fullness</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Drink plenty of water</td></tr>
+                    <tr><td>Anti-Aging & Longevity</td><td>NMN</td><td>Cellular aging</td><td>Supports NAD+ production</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>Human evidence emerging</td></tr>
+                    <tr><td>Anti-Aging & Longevity</td><td>Resveratrol</td><td>Oxidative stress</td><td>Mimics calorie restriction</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Found in red wine/grapes</td></tr>
+                    <tr><td>Anti-Aging & Longevity</td><td>Curcumin</td><td>Inflammation/Aging</td><td>Reduces chronic inflammation</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Best with piperine</td></tr>
+                    <tr><td>Men’s Health</td><td>Saw Palmetto</td><td>Prostate health</td><td>Reduces BPH symptoms</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Best for mild BPH</td></tr>
+                    <tr><td>Men’s Health</td><td>Zinc (Men’s)</td><td>Testosterone/Fertility</td><td>Supports hormone balance</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>Don’t exceed upper limit</td></tr>
+                    <tr><td>Men’s Health</td><td>Maca Root</td><td>Libido/Mood</td><td>Improves energy/libido</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Evidence is mixed</td></tr>
+                    <tr><td>Women’s Health</td><td>Iron</td><td>Anemia/Fatigue</td><td>Supports oxygen transport</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟡</span>Medium</td><td>Monitor levels before use</td></tr>
+                    <tr><td>Women’s Health</td><td>Calcium (Women’s)</td><td>Bone health</td><td>Prevents bone loss</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Split doses for absorption</td></tr>
+                    <tr><td>Women’s Health</td><td>Black Cohosh</td><td>Menopause symptoms</td><td>Reduces hot flashes</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>Use short term only</td></tr>
+                    <tr><td>Skin & Hair</td><td>Collagen Peptides</td><td>Skin/Hair/Nails</td><td>Supports skin elasticity</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Hydrolyzed form is best</td></tr>
+                    <tr><td>Skin & Hair</td><td>Biotin</td><td>Hair/Nails</td><td>Supports keratin production</td><td><span class="bubble">🔴</span>Low</td><td><span class="bubble">🔴</span>Low</td><td><span class="bubble">🟢</span>High</td><td>Only useful if deficient</td></tr>
+                    <tr><td>Skin & Hair</td><td>Hyaluronic Acid</td><td>Skin hydration</td><td>Improves skin moisture</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Often with collagen</td></tr>
+                    <tr><td>Mood & Mental Wellness</td><td>5-HTP</td><td>Low mood/Sleep</td><td>Precursor to serotonin</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>Don’t combine with SSRIs</td></tr>
+                    <tr><td>Mood & Mental Wellness</td><td>SAM-e</td><td>Depression/Mood</td><td>Supports neurotransmitter balance</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>Take on empty stomach</td></tr>
+                    <tr><td>Mood & Mental Wellness</td><td>St. John’s Wort</td><td>Mild depression</td><td>Comparable to SSRI</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🔴</span>Low</td><td>Major med interactions</td></tr>
+                    <tr><td>Hormonal Health</td><td>Inositol</td><td>PCOS/Mood</td><td>Improves insulin/mood</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Best for PCOS/fertility</td></tr>
+                    <tr><td>Hormonal Health</td><td>DHEA</td><td>Hormone balance/Libido</td><td>Supports energy/hormones</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td>Consult doctor; avoid in cancer</td></tr>
+                    <tr><td>Liver Health/Detox</td><td>Milk Thistle</td><td>Liver support</td><td>Protects liver cells</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Best for liver stress</td></tr>
+                    <tr><td>Liver Health/Detox</td><td>NAC</td><td>Liver detox/Antioxidant</td><td>Boosts glutathione</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Supports mental health</td></tr>
+                    <tr><td>Muscle Building/Performance</td><td>Creatine Monohydrate</td><td>Muscle strength</td><td>Enhances performance/recovery</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Best for resistance training</td></tr>
+                    <tr><td>Eye Health</td><td>Lutein/Zeaxanthin</td><td>Eye health</td><td>Protects retina</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Take with fat for absorption</td></tr>
+                    <tr><td>Blood Sugar Regulation</td><td>Alpha-Lipoic Acid</td><td>Blood sugar/Neuropathy</td><td>Improves insulin sensitivity</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Antioxidant; take with food</td></tr>
+                    <tr><td>Bone Health</td><td>Calcium (Bone)</td><td>Bone health</td><td>Prevents bone loss</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Split doses for absorption</td></tr>
+                    <tr><td>Bone Health</td><td>Vitamin D (Bone)</td><td>Bone health</td><td>Enhances calcium absorption</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Deficiency common in winter</td></tr>
+                    <tr><td>Bone Health</td><td>Vitamin K2</td><td>Bone health</td><td>Directs calcium to bones</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Synergistic with Vitamin D</td></tr>
+                    <tr><td>Women’s Health</td><td>Vitamin B6</td><td>Hormonal balance/PMS</td><td>Supports neurotransmitter production</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td><span class="bubble">🟢</span>High</td><td>Avoid high doses to prevent neuropathy</td></tr>
+                    <tr><td>Joint/Mobility</td><td>Chondroitin</td><td>Arthritis/Joint pain</td><td>Supports cartilage health</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Often paired with Glucosamine</td></tr>
+                    <tr><td>Immunity</td><td>Quercetin</td><td>Allergies/Immunity</td><td>Anti-inflammatory, antioxidant</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Take with zinc for synergy</td></tr>
+                    <tr><td>Weight & Metabolism</td><td>Chromium</td><td>Blood sugar control</td><td>Enhances insulin sensitivity</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Best for insulin resistance</td></tr>
+                    <tr><td>Brain Health</td><td>PQQ</td><td>Cognitive support/Mitochondria</td><td>Promotes energy production</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟡</span>Medium</td><td><span class="bubble">🟢</span>High</td><td>Emerging nootropic, limited long-term data</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <footer class="footer-tagline">AI Engineered, Human Inspired!</footer>
+    </section>
+
+    <section id="resources" class="container mx-auto p-4 hidden">
+        <h2 class="text-2xl font-bold mb-4">Resources & Disclaimer</h2>
+        <h3 class="text-xl font-semibold mb-2">Resources</h3>
+        <ul class="list-disc pl-5 mb-4">
+            <li><a href="https://www.nih.gov" target="_blank" class="text-blue-500 hover:underline">National Institutes of Health (NIH)</a></li>
+            <li><a href="https://www.fda.gov" target="_blank" class="text-blue-500 hover:underline">Food and Drug Administration (FDA)</a></li>
+            <li><a href="https://ods.od.nih.gov" target="_blank" class="text-blue-500 hover:underline">Office of Dietary Supplements</a></li>
+        </ul>
+        <h3 class="text-xl font-semibold mb-2">Disclaimer</h3>
+        <p>While AI is amazing, it can make mistakes. The information provided on MySupplement is for informational purposes only and is not a substitute for professional medical advice. Always consult a healthcare professional before starting any supplement regimen.</p>
+        <footer class="footer-tagline">AI Engineered, Human Inspired!</footer>
+    </section>
+
+    <section id="contact" class="container mx-auto p-4 hidden">
+        <h2 class="text-2xl font-bold mb-4">Contact & Feedback</h2>
+        <form class="contact-form" action="mailto:your-email@example.com" method="post" enctype="text/plain">
+            <div class="mb-4">
+                <label for="name" class="block text-sm font-medium">Name</label>
+                <input type="text" id="name" name="name" class="w-full p-2 border rounded" required>
+            </div>
+            <div class="mb-4">
+                <label for="email" class="block text-sm font-medium">Email</label>
+                <input type="email" id="email" name="email" class="w-full p-2 border rounded" required>
+            </div>
+            <div class="mb-4">
+                <label for="message" class="block text-sm font-medium">Message</label>
+                <textarea id="message" name="message" class="w-full p-2 border rounded" rows="4" required></textarea>
+            </div>
+            <div class="mb-4">
+                <label for="feedback" class="block text-sm font-medium">Feedback</label>
+                <textarea id="feedback" name="feedback" class="w-full p-2 border rounded" rows="4" placeholder="Share your feedback about MySupplement..."></textarea>
+            </div>
+            <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 min-h-[44px]">Send</button>
+        </form>
+        <footer class="footer-tagline">AI Engineered, Human Inspired!</footer>
+    </section>
+
+    <section id="spotlight" class="container mx-auto p-4 hidden">
+        <h2 class="text-2xl font-bold mb-4">Supplement Spotlight</h2>
+        <div id="spotlight-message" class="spotlight-message">
+            <h3 class="text-xl font-semibold mb-2">Supplement Spotlight: September 2025 – Sports Nutrition & Emerging Botanicals</h3>
+            <p>Welcome to the September 2025 edition of Supplement Spotlight! This month, we’re diving into the booming world of sports nutrition, with Creatine’s 45.8% sales growth leading the charge, alongside emerging botanicals like Cordyceps that are redefining performance and recovery. Whether you’re a gym enthusiast or simply seeking natural energy boosts, here’s what’s trending and how to use these supplements safely.</p>
+            <h4 class="text-lg font-semibold mt-4">What’s Driving Sports Nutrition in 2025?</h4>
+            <p>The global sports nutrition market is projected to hit $81.8B by 2030, fueled by fitness trends among Millennials and Gen X. Plant-based and clean-label supplements are gaining traction, with a focus on performance, recovery, and natural energy sources. Here are five trending supplements for September 2025:</p>
+            <table class="supplement-list">
+                <thead>
+                    <tr>
+                        <th>Supplement</th>
+                        <th>Category</th>
+                        <th>Why It’s Trending</th>
+                        <th>Medication Interactions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Creatine Monohydrate</td>
+                        <td>Muscle Building/Performance</td>
+                        <td>Enhances strength and recovery; 45.8% sales growth in 2024.</td>
+                        <td>Safe for most; consult doctor if on kidney medications.</td>
+                    </tr>
+                    <tr>
+                        <td>Cordyceps</td>
+                        <td>Energy/Endurance</td>
+                        <td>Boosts stamina and oxygen uptake; popular in athletic circles.</td>
+                        <td>Limited data; caution with diabetes meds.</td>
+                    </tr>
+                    <tr>
+                        <td>Beta-Alanine</td>
+                        <td>Muscle Performance</td>
+                        <td>Delays muscle fatigue; used in pre-workouts.</td>
+                        <td>Safe, but may cause tingling; avoid with heart meds.</td>
+                    </tr>
+                    <tr>
+                        <td>Branched-Chain Amino Acids (BCAAs)</td>
+                        <td>Muscle Recovery</td>
+                        <td>Supports muscle repair; popular in fitness drinks.</td>
+                        <td>Generally safe; consult if on protein-restrictive diets.</td>
+                    </tr>
+                    <tr>
+                        <td>Ashwagandha</td>
+                        <td>Stress/Recovery</td>
+                        <td>Reduces post-workout cortisol; aids recovery.</td>
+                        <td>May amplify sedatives; seek medical advice.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="mt-2"><em>Sources: Grand View Research, Fitness Industry Reports, 2025 Market Trends.</em></p>
+            <h4 class="text-lg font-semibold mt-4">Safety Tips for Sports Supplements</h4>
+            <p>Sports supplements can enhance performance but require caution:</p>
+            <ul class="list-disc pl-5">
+                <li><strong>Creatine:</strong> Well-studied and safe for healthy individuals, but stay hydrated and avoid high doses (>5g/day) if you have kidney concerns.</li>
+                <li><strong>Cordyceps:</strong> Emerging evidence supports its benefits, but long-term safety is unclear. Check for third-party testing (e.g., NSF, USP).</li>
+                <li><strong>Beta-Alanine:</strong> Tingling sensation is common but harmless; avoid combining with heart medications without consulting a doctor.</li>
+            </ul>
+            <p class="mt-2"><strong>Tip:</strong> Always verify supplement purity with third-party certifications and consult a healthcare professional, especially if on medications or training intensely.</p>
+            <h4 class="text-lg font-semibold mt-4">Why These Trends Matter</h4>
+            <p>The rise in sports nutrition reflects a shift toward proactive fitness and recovery. Creatine remains a gold standard for strength gains, while Cordyceps and Ashwagandha appeal to those seeking natural, plant-based performance boosts. BCAAs and Beta-Alanine cater to athletes prioritizing recovery and endurance, aligning with the clean-label movement.</p>
+            <h4 class="text-lg font-semibold mt-4">What’s Next?</h4>
+            <p>In October, we’ll explore immune-boosting supplements like Elderberry and Vitamin C for the fall season. Curious about a specific supplement? Share your thoughts via the app’s feedback section!</p>
+            <p class="mt-2"><strong>Stay tuned for more at Supplement Spotlight!</strong></p>
+        </div>
+        <footer class="footer-tagline">AI Engineered, Human Inspired!</footer>
+    </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('DOM loaded, starting initialization');
+
+            // Check if running under file:// protocol
+            if (window.location.protocol === 'file:') {
+                console.log('Running under file:// protocol, some features may be limited');
+            }
+
+            // Sanitize string to prevent XSS
+            function sanitizeHTML(str) {
+                if (typeof str !== 'string') {
+                    console.warn('sanitizeHTML received non-string:', str);
+                    return '';
+                }
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            // Navigation handling
+            try {
+                console.log('Initializing navigation');
+                const navLinks = document.querySelectorAll('.nav-link');
+                const sections = document.querySelectorAll('section');
+                if (!navLinks.length) {
+                    throw new Error(`No nav links found: navLinks=${navLinks.length}`);
+                }
+                if (!sections.length) {
+                    throw new Error(`No sections found: sections=${sections.length}`);
+                }
+                const validSections = ['home', 'search', 'compare', 'supplements', 'spotlight', 'resources', 'contact'];
+                navLinks.forEach((link, index) => {
+                    const href = link.getAttribute('href');
+                    console.log(`Nav link initialized: ${href} (index: ${index})`);
+                    link.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const targetId = href?.substring(1);
+                        if (!targetId || !validSections.includes(targetId)) {
+                            console.error(`Invalid href for nav link: ${href}`);
+                            return;
+                        }
+                        console.log(`Nav link clicked: ${targetId}`);
+                        sections.forEach(section => {
+                            section.classList.add('hidden');
+                            if (section.id === targetId) {
+                                section.classList.remove('hidden');
+                                console.log(`Section rendered: ${targetId}`);
+                            }
+                        });
+                        window.location.hash = targetId;
+                    });
+                });
+
+                // Handle initial hash or default to home
+                const initialHash = window.location.hash.substring(1);
+                if (initialHash && validSections.includes(initialHash)) {
+                    sections.forEach(section => {
+                        section.classList.add('hidden');
+                        if (section.id === initialHash) {
+                            section.classList.remove('hidden');
+                            console.log(`Initial section rendered from hash: ${initialHash}`);
+                        }
+                    });
+                } else {
+                    sections.forEach(section => {
+                        section.classList.add('hidden');
+                        if (section.id === 'home') {
+                            section.classList.remove('hidden');
+                            console.log('Default section rendered: home');
+                        }
+                    });
+                }
+
+                // Listen for hash changes
+                window.addEventListener('hashchange', () => {
+                    const targetId = window.location.hash.substring(1);
+                    if (targetId && validSections.includes(targetId)) {
+                        sections.forEach(section => {
+                            section.classList.add('hidden');
+                            if (section.id === targetId) {
+                                section.classList.remove('hidden');
+                                console.log(`Section rendered from hashchange: ${targetId}`);
+                            }
+                        });
+                    }
+                });
+                console.log('Navigation initialized');
+            } catch (e) {
+                console.error('Navigation error:', e.message);
+            }
+
+            // Supplement data for Search and Compare
+            try {
+                console.log('Initializing supplements data');
+                const supplements = [
+                    { category: 'Sleep', name: 'Melatonin', uses: 'Insomnia/Jet Lag', benefits: 'Regulates sleep cycle', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Best for short-term use' },
+                    { category: 'Sleep', name: 'Magnesium (Sleep)', uses: 'Sleep/Muscle Relax', benefits: 'Improves sleep quality', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Glycinate form preferred' },
+                    { category: 'Sleep', name: 'Valerian Root', uses: 'Sleep onset', benefits: 'Helps fall asleep faster', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'May cause grogginess' },
+                    { category: 'Sleep', name: 'L-Theanine (Sleep)', uses: 'Relaxation/Sleep', benefits: 'Calms without sedation', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Often paired with caffeine' },
+                    { category: 'Sleep', name: 'CBD', uses: 'Sleep/Anxiety', benefits: 'Aids sleep in anxiety cases', effectiveness: '🔴 Low', clinical: '🔴 Low', safety: '🟡 Medium', tips: 'Long-term safety unclear' },
+                    { category: 'Anxiety/Stress', name: 'Ashwagandha', uses: 'Stress/Cortisol', benefits: 'Reduces stress response', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'May lower blood pressure' },
+                    { category: 'Anxiety/Stress', name: 'Rhodiola Rosea', uses: 'Burnout/Fatigue', benefits: 'Supports resilience', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'Best for short-term use' },
+                    { category: 'Anxiety/Stress', name: 'L-Theanine (Anxiety)', uses: 'Anxiety/Calmness', benefits: 'Promotes relaxation', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Safe and well-tolerated' },
+                    { category: 'Anxiety/Stress', name: 'GABA', uses: 'Calmness', benefits: 'Reduces anxious thoughts', effectiveness: '🔴 Low', clinical: '🔴 Low', safety: '🟢 High', tips: 'Oral absorption is poor' },
+                    { category: 'Joint/Mobility', name: 'Glucosamine', uses: 'Arthritis/Joint pain', benefits: 'Reduces pain over time', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Often with chondroitin' },
+                    { category: 'Joint/Mobility', name: 'Turmeric/Curcumin', uses: 'Inflammation/Pain', benefits: 'Anti-inflammatory', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Take with fat for absorption' },
+                    { category: 'Joint/Mobility', name: 'Boswellia', uses: 'Arthritis/Inflammation', benefits: 'Reduces joint swelling', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'May affect liver enzymes' },
+                    { category: 'Energy/Fatigue', name: 'Caffeine', uses: 'Alertness/Fatigue', benefits: 'Boosts energy short-term', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟡 Medium', tips: 'Can disrupt sleep or raise BP' },
+                    { category: 'Energy/Fatigue', name: 'CoQ10', uses: 'Fatigue/Statin use', benefits: 'Supports mitochondrial function', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Often used with statins' },
+                    { category: 'Energy/Fatigue', name: 'B12', uses: 'Fatigue/Deficiency', benefits: 'Boosts energy if deficient', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Ineffective if B12 normal' },
+                    { category: 'Focus/Memory', name: 'Bacopa Monnieri', uses: 'Memory/Cognitive load', benefits: 'Improves memory retention', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'Takes 4–6 weeks for effect' },
+                    { category: 'Focus/Memory', name: 'Citicoline', uses: 'Cognitive support', benefits: 'Supports focus/brain function', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Studied in stroke patients' },
+                    { category: 'Focus/Memory', name: 'Ginkgo Biloba', uses: 'Memory/Circulation', benefits: 'Improves brain blood flow', effectiveness: '🔴 Low', clinical: '🔴 Low', safety: '🟡 Medium', tips: 'Interacts with blood thinners' },
+                    { category: 'Gut Health', name: 'Probiotics', uses: 'Digestion/IBS', benefits: 'Improves gut flora', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Choose strain-specific types' },
+                    { category: 'Gut Health', name: 'Prebiotics', uses: 'Gut flora support', benefits: 'Feeds beneficial bacteria', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'In fiber-rich foods' },
+                    { category: 'Gut Health', name: 'Digestive Enzymes', uses: 'Bloating/Indigestion', benefits: 'Breaks down food', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Useful if enzyme deficient' },
+                    { category: 'Gut Health', name: 'L-Glutamine', uses: 'Gut lining/IBS', benefits: 'Aids intestinal repair', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Common in gut protocols' },
+                    { category: 'Immunity', name: 'Vitamin C', uses: 'Colds/Immunity', benefits: 'Antioxidant/immune support', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Best from food sources' },
+                    { category: 'Immunity', name: 'Zinc', uses: 'Colds/Immunity', benefits: 'Supports immune cells', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'Excess can cause nausea' },
+                    { category: 'Immunity', name: 'Elderberry', uses: 'Cold/Flu symptoms', benefits: 'Reduces cold duration', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Best taken early' },
+                    { category: 'Immunity', name: 'Vitamin D (Immunity)', uses: 'Respiratory immunity', benefits: 'Modulates immune response', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Deficiency common in winter' },
+                    { category: 'Brain Health', name: 'Omega-3 (DHA/EPA)', uses: 'Cognition/Brain aging', benefits: 'Supports brain cell health', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Best from fish oil/algae' },
+                    { category: 'Brain Health', name: 'Phosphatidylserine', uses: 'Memory/Focus', benefits: 'Improves cognitive function', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Well tolerated, aging support' },
+                    { category: 'Brain Health', name: 'Lion’s Mane', uses: 'Neurogenesis/Focus', benefits: 'Promotes nerve growth', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Popular in nootropic stacks' },
+                    { category: 'Heart Health', name: 'Omega-3 (Heart)', uses: 'Cholesterol/Triglycerides', benefits: 'Reduces inflammation/fats', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Look for EPA + DHA combo' },
+                    { category: 'Heart Health', name: 'Magnesium (Heart)', uses: 'Blood pressure', benefits: 'Supports vascular function', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Citrate/glycinate best' },
+                    { category: 'Heart Health', name: 'Garlic Extract', uses: 'Cholesterol/BP', benefits: 'Lowers BP slightly', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'Odorless options available' },
+                    { category: 'Weight & Metabolism', name: 'Green Tea Extract', uses: 'Fat oxidation', benefits: 'Aids weight loss slightly', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'EGCG is active component' },
+                    { category: 'Weight & Metabolism', name: 'Berberine', uses: 'Blood sugar/Fat metabolism', benefits: 'Improves insulin sensitivity', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟡 Medium', tips: 'Can interact with meds' },
+                    { category: 'Weight & Metabolism', name: 'Fiber (Psyllium)', uses: 'Satiety/Glucose control', benefits: 'Supports fullness', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Drink plenty of water' },
+                    { category: 'Anti-Aging & Longevity', name: 'NMN', uses: 'Cellular aging', benefits: 'Supports NAD+ production', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'Human evidence emerging' },
+                    { category: 'Anti-Aging & Longevity', name: 'Resveratrol', uses: 'Oxidative stress', benefits: 'Mimics calorie restriction', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Found in red wine/grapes' },
+                    { category: 'Anti-Aging & Longevity', name: 'Curcumin', uses: 'Inflammation/Aging', benefits: 'Reduces chronic inflammation', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Best with piperine' },
+                    { category: 'Men’s Health', name: 'Saw Palmetto', uses: 'Prostate health', benefits: 'Reduces BPH symptoms', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Best for mild BPH' },
+                    { category: 'Men’s Health', name: 'Zinc (Men’s)', uses: 'Testosterone/Fertility', benefits: 'Supports hormone balance', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'Don’t exceed upper limit' },
+                    { category: 'Men’s Health', name: 'Maca Root', uses: 'Libido/Mood', benefits: 'Improves energy/libido', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Evidence is mixed' },
+                    { category: 'Women’s Health', name: 'Iron', uses: 'Anemia/Fatigue', benefits: 'Supports oxygen transport', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟡 Medium', tips: 'Monitor levels before use' },
+                    { category: 'Women’s Health', name: 'Calcium (Women’s)', uses: 'Bone health', benefits: 'Prevents bone loss', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Split doses for absorption' },
+                    { category: 'Women’s Health', name: 'Black Cohosh', uses: 'Menopause symptoms', benefits: 'Reduces hot flashes', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'Use short term only' },
+                    { category: 'Skin & Hair', name: 'Collagen Peptides', uses: 'Skin/Hair/Nails', benefits: 'Supports skin elasticity', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Hydrolyzed form is best' },
+                    { category: 'Skin & Hair', name: 'Biotin', uses: 'Hair/Nails', benefits: 'Supports keratin production', effectiveness: '🔴 Low', clinical: '🔴 Low', safety: '🟢 High', tips: 'Only useful if deficient' },
+                    { category: 'Skin & Hair', name: 'Hyaluronic Acid', uses: 'Skin hydration', benefits: 'Improves skin moisture', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Often with collagen' },
+                    { category: 'Mood & Mental Wellness', name: '5-HTP', uses: 'Low mood/Sleep', benefits: 'Precursor to serotonin', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'Don’t combine with SSRIs' },
+                    { category: 'Mood & Mental Wellness', name: 'SAM-e', uses: 'Depression/Mood', benefits: 'Supports neurotransmitter balance', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'Take on empty stomach' },
+                    { category: 'Mood & Mental Wellness', name: 'St. John’s Wort', uses: 'Mild depression', benefits: 'Comparable to SSRI', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🔴 Low', tips: 'Major med interactions' },
+                    { category: 'Hormonal Health', name: 'Inositol', uses: 'PCOS/Mood', benefits: 'Improves insulin/mood', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Best for PCOS/fertility' },
+                    { category: 'Hormonal Health', name: 'DHEA', uses: 'Hormone balance/Libido', benefits: 'Supports energy/hormones', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟡 Medium', tips: 'Consult doctor; avoid in cancer' },
+                    { category: 'Liver Health/Detox', name: 'Milk Thistle', uses: 'Liver support', benefits: 'Protects liver cells', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Best for liver stress' },
+                    { category: 'Liver Health/Detox', name: 'NAC', uses: 'Liver detox/Antioxidant', benefits: 'Boosts glutathione', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Supports mental health' },
+                    { category: 'Muscle Building/Performance', name: 'Creatine Monohydrate', uses: 'Muscle strength', benefits: 'Enhances performance/recovery', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Best for resistance training' },
+                    { category: 'Eye Health', name: 'Lutein/Zeaxanthin', uses: 'Eye health', benefits: 'Protects retina', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Take with fat for absorption' },
+                    { category: 'Blood Sugar Regulation', name: 'Alpha-Lipoic Acid', uses: 'Blood sugar/Neuropathy', benefits: 'Improves insulin sensitivity', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Antioxidant; take with food' },
+                    { category: 'Bone Health', name: 'Calcium (Bone)', uses: 'Bone health', benefits: 'Prevents bone loss', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Split doses for absorption' },
+                    { category: 'Bone Health', name: 'Vitamin D (Bone)', uses: 'Bone health', benefits: 'Enhances calcium absorption', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Deficiency common in winter' },
+                    { category: 'Bone Health', name: 'Vitamin K2', uses: 'Bone health', benefits: 'Directs calcium to bones', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Synergistic with Vitamin D' },
+                    { category: 'Women’s Health', name: 'Vitamin B6', uses: 'Hormonal balance/PMS', benefits: 'Supports neurotransmitter production', effectiveness: '🟢 High', clinical: '🟢 High', safety: '🟢 High', tips: 'Avoid high doses to prevent neuropathy' },
+                    { category: 'Joint/Mobility', name: 'Chondroitin', uses: 'Arthritis/Joint pain', benefits: 'Supports cartilage health', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Often paired with Glucosamine' },
+                    { category: 'Immunity', name: 'Quercetin', uses: 'Allergies/Immunity', benefits: 'Anti-inflammatory, antioxidant', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Take with zinc for synergy' },
+                    { category: 'Weight & Metabolism', name: 'Chromium', uses: 'Blood sugar control', benefits: 'Enhances insulin sensitivity', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Best for insulin resistance' },
+                    { category: 'Brain Health', name: 'PQQ', uses: 'Cognitive support/Mitochondria', benefits: 'Promotes energy production', effectiveness: '🟡 Medium', clinical: '🟡 Medium', safety: '🟢 High', tips: 'Emerging nootropic, limited long-term data' }
+                ];
+                console.log(`Supplements data initialized: ${supplements.length} entries`);
+
+                // Validate table rows
+                const supplementTable = document.querySelector('#supplements .supplement-list tbody');
+                if (supplementTable) {
+                    const rowCount = supplementTable.rows.length;
+                    console.log(`Table rows rendered: ${rowCount}`);
+                    if (rowCount !== supplements.length) {
+                        console.warn(`Table row count mismatch: ${rowCount}, expected ${supplements.length}`);
+                    }
+                }
+
+                // Validate Spotlight article
+                const spotlightMessage = document.querySelector('#spotlight-message');
+                if (spotlightMessage && spotlightMessage.textContent.includes('September 2025')) {
+                    console.log('Spotlight article loaded: September 2025');
+                } else {
+                    console.warn('Spotlight article not found or incorrect');
+                }
+
+                // Search functionality
+                try {
+                    const searchInput = document.getElementById('search-input');
+                    const searchButton = document.getElementById('search-button');
+                    const searchResults = document.getElementById('search-results');
+                    if (!searchInput || !searchButton || !searchResults) throw new Error('Search elements missing');
+                    searchButton.addEventListener('click', () => {
+                        console.log('Search button clicked');
+                        const query = searchInput.value.trim().toLowerCase();
+                        if (!query) {
+                            searchResults.innerHTML = '<p>Please enter a search term.</p>';
+                            return;
+                        }
+                        const results = supplements.filter(s => s.name.toLowerCase().includes(query));
+                        console.log(`Search results: ${results.length}`);
+                        searchResults.innerHTML = results.length
+                            ? results.map(s => `<p><strong>${sanitizeHTML(s.name)}</strong>: ${sanitizeHTML(s.benefits)}</p>`).join('')
+                            : '<p>No results found.</p>';
+                    });
+                    console.log('Search initialized');
+                } catch (e) {
+                    console.error('Search error:', e.message);
+                }
+
+                // Compare functionality
+                try {
+                    const compareInput1 = document.getElementById('compare-input1');
+                    const compareInput2 = document.getElementById('compare-input2');
+                    const compareButton = document.getElementById('compare-button');
+                    const compareResults = document.getElementById('compare-results');
+                    if (!compareInput1 || !compareInput2 || !compareButton || !compareResults) throw new Error('Compare elements missing');
+                    compareButton.addEventListener('click', () => {
+                        console.log('Compare button clicked');
+                        const name1 = compareInput1.value.trim().toLowerCase();
+                        const name2 = compareInput2.value.trim().toLowerCase();
+                        if (!name1 || !name2) {
+                            compareResults.innerHTML = '<p>Please enter two supplements to compare.</p>';
+                            return;
+                        }
+                        const supp1 = supplements.find(s => s.name.toLowerCase().includes(name1));
+                        const supp2 = supplements.find(s => s.name.toLowerCase().includes(name2));
+                        if (!supp1 || !supp2) {
+                            compareResults.innerHTML = '<p>One or both supplements not found.</p>';
+                            return;
+                        }
+                        const table = document.createElement('table');
+                        table.className = 'supplement-list';
+                        const thead = document.createElement('thead');
+                        const headerRow = document.createElement('tr');
+                        ['Attribute', sanitizeHTML(supp1.name), sanitizeHTML(supp2.name)].forEach(text => {
+                            const th = document.createElement('th');
+                            th.textContent = text;
+                            headerRow.appendChild(th);
+                        });
+                        thead.appendChild(headerRow);
+                        table.appendChild(thead);
+                        const tbody = document.createElement('tbody');
+                        const attributes = ['category', 'uses', 'benefits', 'effectiveness', 'clinical', 'safety', 'tips'];
+                        attributes.forEach(attr => {
+                            const row = document.createElement('tr');
+                            const attrCell = document.createElement('td');
+                            attrCell.textContent = attr.charAt(0).toUpperCase() + attr.slice(1);
+                            row.appendChild(attrCell);
+                            const supp1Cell = document.createElement('td');
+                            supp1Cell.textContent = sanitizeHTML(supp1[attr]);
+                            row.appendChild(supp1Cell);
+                            const supp2Cell = document.createElement('td');
+                            supp2Cell.textContent = sanitizeHTML(supp2[attr]);
+                            row.appendChild(supp2Cell);
+                            tbody.appendChild(row);
+                        });
+                        table.appendChild(tbody);
+                        compareResults.innerHTML = '';
+                        compareResults.appendChild(table);
+                        console.log('Comparison table built');
+                    });
+                    console.log('Compare initialized');
+                } catch (e) {
+                    console.error('Compare error:', e.message);
+                }
+
+                // Validate footer count
+                const footers = document.querySelectorAll('.footer-tagline');
+                console.log(`Footers found: ${footers.length}`);
+                if (footers.length !== 5) {
+                    console.warn(`Expected 5 footers, found ${footers.length}`);
+                }
+            } catch (e) {
+                console.error('Main script error:', e.message);
+            }
+        });
+    </script>
+</body>
+</html>
